@@ -1082,6 +1082,7 @@ cc_test(
         "@gutil//gutil:proto_matchers",
         "@gutil//gutil:status",
         "@gutil//gutil:status_matchers",
+        "@p4runtime//proto/p4/config/v1:p4info_cc_proto",
         "@p4runtime//proto/p4/v1:p4runtime_cc_proto",
     ],
 )

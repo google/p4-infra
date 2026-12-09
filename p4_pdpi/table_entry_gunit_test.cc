@@ -26,6 +26,7 @@
 #include "gutil/proto_matchers.h"
 #include "gutil/status.h"
 #include "gutil/status_matchers.h"
+#include "p4/config/v1/p4info.pb.h"
 #include "p4/v1/p4runtime.pb.h"
 #include "p4_pdpi/ir.h"
 #include "p4_pdpi/ir.pb.h"
@@ -828,6 +829,117 @@ INSTANTIATE_TEST_SUITE_P(, IrToPiRoundtripTest,
                              TranslationOptions{.allow_unsupported = true},
                          }),
                          GetTestNameSuffix);
+
+// Returns `GetTestIrP4Info()` with all direct counters removed, modeling a
+// counterless P4Info sharing a unioned PD proto that defines `counter_data`.
+absl::StatusOr<IrP4Info> CreateCounterlessTestIrP4Info() {
+  p4::config::v1::P4Info p4info = GetTestP4Info();
+  p4info.clear_direct_counters();
+  for (p4::config::v1::Table& table : *p4info.mutable_tables()) {
+    table.clear_direct_resource_ids();
+  }
+  return CreateIrP4Info(p4info);
+}
+
+// Returns a valid `CountAndMeterTableEntry` with only match and action fields
+// populated (`counter_data`, `meter_config`, and `meter_counter_data` unset).
+TableEntry CountAndMeterPdEntryWithoutCounterData() {
+  TableEntry entry;
+  CountAndMeterTableEntry& table_entry =
+      *entry.mutable_count_and_meter_table_entry();
+  table_entry.mutable_match()->mutable_ipv4()->set_value("16.36.50.0");
+  table_entry.mutable_match()->mutable_ipv4()->set_prefix_length(24);
+  table_entry.mutable_action()->mutable_count_and_meter();
+  return entry;
+}
+
+// Tests cross-P4Info counter translation when PD<->IR and IR<->PI use
+// different `IrP4Info`s — one with counters and one without (e.g., a unioned
+// `IrP4Info` paired with a counterless target `IrP4Info`, or version skew).
+TEST(CrossP4InfoCounterTranslationTest,
+     CounteredPdToCounterlessPiWithUnsetCounterDataSucceeds) {
+  const IrP4Info& countered_p4info = GetTestIrP4Info();
+  ASSERT_OK_AND_ASSIGN(IrP4Info counterless_p4info,
+                       CreateCounterlessTestIrP4Info());
+  ASSERT_OK_AND_ASSIGN(
+      IrEntity ir_entity,
+      PdTableEntryToIrEntity(countered_p4info,
+                             CountAndMeterPdEntryWithoutCounterData()));
+  ASSERT_OK_AND_ASSIGN(p4::v1::Entity pi_entity,
+                       IrEntityToPi(counterless_p4info, ir_entity));
+  EXPECT_FALSE(pi_entity.table_entry().has_counter_data());
+}
+
+TEST(CrossP4InfoCounterTranslationTest,
+     CounteredPdToCounterlessPiWithEmptyCounterDataSucceeds) {
+  const IrP4Info& countered_p4info = GetTestIrP4Info();
+  ASSERT_OK_AND_ASSIGN(IrP4Info counterless_p4info,
+                       CreateCounterlessTestIrP4Info());
+  TableEntry pd_entry = CountAndMeterPdEntryWithoutCounterData();
+  pd_entry.mutable_count_and_meter_table_entry()->mutable_counter_data();
+
+  // PD->IR drops zero-valued `counter_data {}` so counterless IR->PI succeeds.
+  ASSERT_OK_AND_ASSIGN(IrEntity ir_entity,
+                       PdTableEntryToIrEntity(countered_p4info, pd_entry));
+  ASSERT_OK_AND_ASSIGN(p4::v1::Entity pi_entity,
+                       IrEntityToPi(counterless_p4info, ir_entity));
+  EXPECT_FALSE(pi_entity.table_entry().has_counter_data());
+}
+
+TEST(CrossP4InfoCounterTranslationTest,
+     CounteredPdToCounterlessPiWithNonZeroCounterDataFails) {
+  const IrP4Info& countered_p4info = GetTestIrP4Info();
+  ASSERT_OK_AND_ASSIGN(IrP4Info counterless_p4info,
+                       CreateCounterlessTestIrP4Info());
+  TableEntry pd_entry = CountAndMeterPdEntryWithoutCounterData();
+  pd_entry.mutable_count_and_meter_table_entry()
+      ->mutable_counter_data()
+      ->set_byte_count(567);
+
+  ASSERT_OK_AND_ASSIGN(IrEntity ir_entity,
+                       PdTableEntryToIrEntity(countered_p4info, pd_entry));
+  EXPECT_THAT(IrEntityToPi(counterless_p4info, ir_entity),
+              StatusIs(absl::StatusCode::kInvalidArgument));
+}
+
+TEST(CrossP4InfoCounterTranslationTest,
+     CounterlessPiToCounteredPdLeavesCounterDataUnset) {
+  const IrP4Info& countered_p4info = GetTestIrP4Info();
+  ASSERT_OK_AND_ASSIGN(IrP4Info counterless_p4info,
+                       CreateCounterlessTestIrP4Info());
+  const TableEntry expected_pd = CountAndMeterPdEntryWithoutCounterData();
+  ASSERT_OK_AND_ASSIGN(p4::v1::Entity pi_entity,
+                       PdTableEntryToPiEntity(counterless_p4info, expected_pd));
+
+  ASSERT_OK_AND_ASSIGN(IrEntity ir_entity,
+                       PiEntityToIr(counterless_p4info, pi_entity));
+  TableEntry actual_pd;
+  ASSERT_OK(IrEntityToPdTableEntry(countered_p4info, ir_entity, &actual_pd));
+  EXPECT_THAT(actual_pd, EqualsProto(expected_pd));
+}
+
+TEST(CrossP4InfoCounterTranslationTest,
+     CounteredPiToCounterlessPdDropsCounterData) {
+  const IrP4Info& countered_p4info = GetTestIrP4Info();
+  ASSERT_OK_AND_ASSIGN(IrP4Info counterless_p4info,
+                       CreateCounterlessTestIrP4Info());
+  const TableEntry expected_pd = CountAndMeterPdEntryWithoutCounterData();
+  TableEntry countered_pd = expected_pd;
+  countered_pd.mutable_count_and_meter_table_entry()
+      ->mutable_counter_data()
+      ->set_byte_count(567);
+  ASSERT_OK_AND_ASSIGN(p4::v1::Entity pi_entity,
+                       PdTableEntryToPiEntity(countered_p4info, countered_pd));
+
+  // IR->PD drops `counter_data` when translating against a counterless
+  // `IrP4Info` (e.g., during version skew).
+  ASSERT_OK_AND_ASSIGN(IrEntity ir_entity,
+                       PiEntityToIr(countered_p4info, pi_entity));
+  ASSERT_TRUE(ir_entity.table_entry().has_counter_data());
+  TableEntry actual_pd;
+  ASSERT_OK(IrEntityToPdTableEntry(counterless_p4info, ir_entity, &actual_pd));
+  EXPECT_THAT(actual_pd, EqualsProto(expected_pd));
+}
 
 }  // namespace
 }  // namespace pdpi
