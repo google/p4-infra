@@ -1107,3 +1107,18 @@ cc_test(
         "@gutil//gutil:proto_matchers",
     ],
 )
+
+# Minimized regression tests for PDPI issues found by FuzzTest.
+cc_test(
+    name = "ir_fuzz_regression_test",
+    srcs = ["ir_fuzz_regression_test.cc"],
+    deps = [
+        ":ir",
+        ":ir_cc_proto",
+        ":ir_utils",
+        ":test_p4info_cc",
+        "@abseil-cpp//absl/status:statusor",
+        "@googletest//:gtest_main",
+        "@p4runtime//proto/p4/v1:p4runtime_cc_proto",
+    ],
+)
