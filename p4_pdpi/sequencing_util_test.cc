@@ -119,30 +119,27 @@ TEST(ReferredFieldEntryTest, EqualityAndHashingTest) {
   // Identical ReferredTableEntries are equal.
   ReferredTableEntry entry_1 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_1,
-              field_2,
-          },
+      .referred_fields = {
+          field_1,
+          field_2,
+      },
   };
   ReferredTableEntry entry_2 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_1,
-              field_2,
-          },
+      .referred_fields = {
+          field_1,
+          field_2,
+      },
   };
   EXPECT_EQ(entry_1, entry_2);
 
   // Hex values can be differentiated.
   ReferredTableEntry entry_3 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_2,
-              field_4,
-          },
+      .referred_fields = {
+          field_2,
+          field_4,
+      },
   };
   ReferredTableEntry entry_4 = {.table_id = 1,
                                 .referred_fields = {
@@ -152,32 +149,28 @@ TEST(ReferredFieldEntryTest, EqualityAndHashingTest) {
   EXPECT_NE(entry_3, entry_4);
   ReferredTableEntry entry_5 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_3,
-          },
+      .referred_fields = {
+          field_3,
+      },
   };
   ReferredTableEntry entry_6 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_4,
-          },
+      .referred_fields = {
+          field_4,
+      },
   };
   EXPECT_NE(entry_5, entry_6);
   ReferredTableEntry entry_7 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_1,
-          },
+      .referred_fields = {
+          field_1,
+      },
   };
   ReferredTableEntry entry_8 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_3,
-          },
+      .referred_fields = {
+          field_3,
+      },
   };
   EXPECT_NE(entry_7, entry_8);
 
@@ -185,41 +178,37 @@ TEST(ReferredFieldEntryTest, EqualityAndHashingTest) {
   // ReferredTableEntry is not equal to that ReferredTableEntry.
   ReferredTableEntry entry_9 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_1,
-              field_2,
-              field_3,
-          },
+      .referred_fields = {
+          field_1,
+          field_2,
+          field_3,
+      },
   };
   ReferredTableEntry entry_10 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_1,
-              field_2,
-              field_3,
-              field_4,
-          },
+      .referred_fields = {
+          field_1,
+          field_2,
+          field_3,
+          field_4,
+      },
   };
   EXPECT_NE(entry_9, entry_10);
   // ReferredTableEntrys with the same set of referred_fields and the same table
   // names are equal.
   ReferredTableEntry entry_11 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_1,
-              field_2,
-          },
+      .referred_fields = {
+          field_1,
+          field_2,
+      },
   };
   ReferredTableEntry entry_12 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_2,
-              field_1,
-          },
+      .referred_fields = {
+          field_2,
+          field_1,
+      },
   };
   EXPECT_EQ(entry_11, entry_12);
 
@@ -227,19 +216,17 @@ TEST(ReferredFieldEntryTest, EqualityAndHashingTest) {
   // table name are not equal.
   ReferredTableEntry entry_13 = {
       .table_id = 2,
-      .referred_fields =
-          {
-              field_1,
-              field_2,
-          },
+      .referred_fields = {
+          field_1,
+          field_2,
+      },
   };
   ReferredTableEntry entry_14 = {
       .table_id = 1,
-      .referred_fields =
-          {
-              field_2,
-              field_1,
-          },
+      .referred_fields = {
+          field_2,
+          field_1,
+      },
   };
   EXPECT_NE(entry_13, entry_14);
 
