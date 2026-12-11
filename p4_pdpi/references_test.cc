@@ -145,14 +145,13 @@ TEST(ConcreteTableReferenceTest, EntriesWithDstNameDiffAreNotEqual) {
 TEST(ConcreteTableReferenceTest, EntriesWithFieldsDiffAreNotEqual) {
   EXPECT_NE((ConcreteTableReference{.source_table = "Src",
                                     .destination_table = "Dst",
-                                    .fields =
-                                        {
-                                            ConcreteFieldReference{
-                                                .source_field = "Src1",
-                                                .destination_field = "Dst1",
-                                                .value = "v1",
-                                            },
-                                        }}),
+                                    .fields = {
+                                        ConcreteFieldReference{
+                                            .source_field = "Src1",
+                                            .destination_field = "Dst1",
+                                            .value = "v1",
+                                        },
+                                    }}),
             (ConcreteTableReference{.source_table = "Src",
                                     .destination_table = "Dst",
                                     .fields = {
@@ -167,14 +166,13 @@ TEST(ConcreteTableReferenceTest, EntriesWithFieldsDiffAreNotEqual) {
 TEST(ConcreteTableReferenceTest, IdenticalEntriesAreEqual) {
   EXPECT_EQ((ConcreteTableReference{.source_table = "Src",
                                     .destination_table = "Dst",
-                                    .fields =
-                                        {
-                                            ConcreteFieldReference{
-                                                .source_field = "Src1",
-                                                .destination_field = "Dst1",
-                                                .value = "v1",
-                                            },
-                                        }}),
+                                    .fields = {
+                                        ConcreteFieldReference{
+                                            .source_field = "Src1",
+                                            .destination_field = "Dst1",
+                                            .value = "v1",
+                                        },
+                                    }}),
             (ConcreteTableReference{.source_table = "Src",
                                     .destination_table = "Dst",
                                     .fields = {
@@ -189,19 +187,18 @@ TEST(ConcreteTableReferenceTest, IdenticalEntriesAreEqual) {
 TEST(ConcreteTableReferenceTest, EntriesWithSameFieldsInDiffOrderAreEqual) {
   EXPECT_EQ((ConcreteTableReference{.source_table = "Src",
                                     .destination_table = "Dst",
-                                    .fields =
-                                        {
-                                            ConcreteFieldReference{
-                                                .source_field = "Src2",
-                                                .destination_field = "Dst2",
-                                                .value = "v2",
-                                            },
-                                            ConcreteFieldReference{
-                                                .source_field = "Src1",
-                                                .destination_field = "Dst1",
-                                                .value = "v1",
-                                            },
-                                        }}),
+                                    .fields = {
+                                        ConcreteFieldReference{
+                                            .source_field = "Src2",
+                                            .destination_field = "Dst2",
+                                            .value = "v2",
+                                        },
+                                        ConcreteFieldReference{
+                                            .source_field = "Src1",
+                                            .destination_field = "Dst1",
+                                            .value = "v1",
+                                        },
+                                    }}),
             (ConcreteTableReference{.source_table = "Src",
                                     .destination_table = "Dst",
                                     .fields = {
@@ -221,14 +218,13 @@ TEST(ConcreteTableReferenceTest, EntriesWithSameFieldsInDiffOrderAreEqual) {
 TEST(ConcreteTableReferenceTest, EntriesWithSubsetFieldsAreNotEqual) {
   EXPECT_NE((ConcreteTableReference{.source_table = "Src",
                                     .destination_table = "Dst",
-                                    .fields =
-                                        {
-                                            ConcreteFieldReference{
-                                                .source_field = "Src1",
-                                                .destination_field = "Dst1",
-                                                .value = "v1",
-                                            },
-                                        }}),
+                                    .fields = {
+                                        ConcreteFieldReference{
+                                            .source_field = "Src1",
+                                            .destination_field = "Dst1",
+                                            .value = "v1",
+                                        },
+                                    }}),
             (ConcreteTableReference{.source_table = "Src",
                                     .destination_table = "Dst",
                                     .fields = {
@@ -252,69 +248,64 @@ TEST(ConcreteTableReferenceTest, HashingTest) {
   EXPECT_TRUE(absl::VerifyTypeImplementsAbslHashCorrectly(
       {(ConcreteTableReference{.source_table = "Src",
                                .destination_table = "Dst",
-                               .fields =
-                                   {
-                                       ConcreteFieldReference{
-                                           .source_field = "Src1",
-                                           .destination_field = "Dst1",
-                                           .value = "v1",
-                                       },
-                                   }}),
+                               .fields = {
+                                   ConcreteFieldReference{
+                                       .source_field = "Src1",
+                                       .destination_field = "Dst1",
+                                       .value = "v1",
+                                   },
+                               }}),
        (ConcreteTableReference{.source_table = "Src",
                                .destination_table = "Dst",
-                               .fields =
-                                   {
-                                       ConcreteFieldReference{
-                                           .source_field = "Src2",
-                                           .destination_field = "Dst2",
-                                           .value = "v1",
-                                       },
-                                   }}),
+                               .fields = {
+                                   ConcreteFieldReference{
+                                       .source_field = "Src2",
+                                       .destination_field = "Dst2",
+                                       .value = "v1",
+                                   },
+                               }}),
        (ConcreteTableReference{.source_table = "Src",
                                .destination_table = "Dst",
-                               .fields =
-                                   {
-                                       ConcreteFieldReference{
-                                           .source_field = "Src1",
-                                           .destination_field = "Dst1",
-                                           .value = "v1",
-                                       },
-                                       ConcreteFieldReference{
-                                           .source_field = "Src2",
-                                           .destination_field = "Dst2",
-                                           .value = "v1",
-                                       },
-                                   }}),
+                               .fields = {
+                                   ConcreteFieldReference{
+                                       .source_field = "Src1",
+                                       .destination_field = "Dst1",
+                                       .value = "v1",
+                                   },
+                                   ConcreteFieldReference{
+                                       .source_field = "Src2",
+                                       .destination_field = "Dst2",
+                                       .value = "v1",
+                                   },
+                               }}),
        (ConcreteTableReference{.source_table = "Src",
                                .destination_table = "Dst",
-                               .fields =
-                                   {
-                                       ConcreteFieldReference{
-                                           .source_field = "Src2",
-                                           .destination_field = "Dst2",
-                                           .value = "v1",
-                                       },
-                                       ConcreteFieldReference{
-                                           .source_field = "Src1",
-                                           .destination_field = "Dst1",
-                                           .value = "v1",
-                                       },
-                                   }}),
+                               .fields = {
+                                   ConcreteFieldReference{
+                                       .source_field = "Src2",
+                                       .destination_field = "Dst2",
+                                       .value = "v1",
+                                   },
+                                   ConcreteFieldReference{
+                                       .source_field = "Src1",
+                                       .destination_field = "Dst1",
+                                       .value = "v1",
+                                   },
+                               }}),
        (ConcreteTableReference{.source_table = "OtherSrc",
                                .destination_table = "Dst",
-                               .fields =
-                                   {
-                                       ConcreteFieldReference{
-                                           .source_field = "Src2",
-                                           .destination_field = "Dst2",
-                                           .value = "v1",
-                                       },
-                                       ConcreteFieldReference{
-                                           .source_field = "Src1",
-                                           .destination_field = "Dst1",
-                                           .value = "v1",
-                                       },
-                                   }}),
+                               .fields = {
+                                   ConcreteFieldReference{
+                                       .source_field = "Src2",
+                                       .destination_field = "Dst2",
+                                       .value = "v1",
+                                   },
+                                   ConcreteFieldReference{
+                                       .source_field = "Src1",
+                                       .destination_field = "Dst1",
+                                       .value = "v1",
+                                   },
+                               }}),
        (ConcreteTableReference{.source_table = "Src",
                                .destination_table = "OtherDst",
                                .fields = {
