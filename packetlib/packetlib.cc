@@ -1508,6 +1508,13 @@ void IcmpHeaderInvalidReasons(const IcmpHeader& header,
   }
   // Searches for a preceding IP header.
   int ip_header_index = FindPrecedingIpHeader(packet, header_index);
+  if (ip_header_index < 0) {
+    output.push_back(absl::StrCat(field_prefix,
+                                  "checksum: ICMP header must be preceded by "
+                                  "IP header for checksum to be "
+                                  "defined; found no header instead"));
+    return;
+  }
   Header::HeaderCase previous = packet.headers(ip_header_index).header_case();
   if (previous != Header::kIpv4Header && previous != Header::kIpv6Header) {
     output.push_back(absl::StrCat(field_prefix,
@@ -3385,6 +3392,11 @@ absl::StatusOr<std::optional<int>> UdpHeaderChecksum(Packet packet,
   }
 
   int ip_header_index = FindPrecedingIpHeader(packet, udp_header_index);
+  if (ip_header_index < 0) {
+    return absl::InvalidArgumentError(
+        "UDP header must be preceded by an IP or PSP header, "
+        "but no header was found");
+  }
   const Header& preceding_header = packet.headers(ip_header_index);
   if (auto header_case = packet.headers(udp_header_index).header_case();
       header_case != Header::kUdpHeader) {
@@ -3467,6 +3479,10 @@ absl::StatusOr<int> IcmpHeaderChecksum(Packet packet, int icmp_header_index) {
   icmp_header.set_checksum("0x0000");
 
   int ip_header_index = FindPrecedingIpHeader(packet, icmp_header_index);
+  if (ip_header_index < 0) {
+    return invalid_argument << "ICMP header must be preceded by an IP header, "
+                               "but no header was found";
+  }
   const Header& preceding_header = packet.headers(ip_header_index);
   string_encodings::BitString data;
   switch (preceding_header.header_case()) {

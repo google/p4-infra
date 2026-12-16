@@ -1175,5 +1175,35 @@ TEST(PacketLib, ParseCsigWideHeaderTooShort) {
           "Packet is too short to parse a CsigWide header next. Only 8 bits")));
 }
 
+TEST(PacketLib, ValidatePacketRejectsLeadingHopByHopBeforeIcmp) {
+  Packet packet;
+  packet.add_headers()->mutable_hop_by_hop_options_header();
+  packet.add_headers()->mutable_icmp_header();
+  EXPECT_THAT(ValidatePacket(packet),
+              StatusIs(absl::StatusCode::kInvalidArgument,
+                       HasSubstr("ICMP header must be preceded by IP header")));
+}
+
+TEST(PacketLib, UdpHeaderChecksumRejectsLeadingHopByHop) {
+  Packet packet;
+  packet.add_headers()->mutable_hop_by_hop_options_header();
+  packet.add_headers()->mutable_udp_header();
+  EXPECT_THAT(
+      UdpHeaderChecksum(packet, /*udp_header_index=*/1),
+      StatusIs(
+          absl::StatusCode::kInvalidArgument,
+          HasSubstr("UDP header must be preceded by an IP or PSP header")));
+}
+
+TEST(PacketLib, IcmpHeaderChecksumRejectsLeadingHopByHop) {
+  Packet packet;
+  packet.add_headers()->mutable_hop_by_hop_options_header();
+  packet.add_headers()->mutable_icmp_header();
+  EXPECT_THAT(
+      IcmpHeaderChecksum(packet, /*icmp_header_index=*/1),
+      StatusIs(absl::StatusCode::kInvalidArgument,
+               HasSubstr("ICMP header must be preceded by an IP header")));
+}
+
 }  // namespace
 }  // namespace packetlib
