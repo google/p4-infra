@@ -563,7 +563,13 @@ StatusOr<IrMatch> PiMatchFieldToIr(
         break;
       }
 
-      uint32_t prefix_len = pi_match.lpm().prefix_len();
+      int32_t prefix_len = pi_match.lpm().prefix_len();
+      if (prefix_len < 0) {
+        invalid_reasons.push_back(absl::StrCat(kNewBullet, "Prefix length ",
+                                               prefix_len,
+                                               " cannot be negative in LPM."));
+        break;
+      }
       if (prefix_len == 0) {
         invalid_reasons.push_back(absl::StrCat(
             kNewBullet,
@@ -996,8 +1002,14 @@ absl::Status IrMatchFieldToPi(const IrP4Info& info,
         break;
       }
 
-      uint32_t prefix_len = ir_match.lpm().prefix_length();
-      if (prefix_len > bitwidth) {
+      int32_t prefix_len = ir_match.lpm().prefix_length();
+      if (prefix_len < 0) {
+        invalid_reasons.push_back(absl::StrCat(kNewBullet, "Prefix length ",
+                                               prefix_len,
+                                               " cannot be negative in LPM."));
+        break;
+      }
+      if (static_cast<uint32_t>(prefix_len) > bitwidth) {
         invalid_reasons.push_back(
             absl::StrCat(kNewBullet, "Prefix length ", prefix_len,
                          " is greater than bitwidth ", bitwidth, " in LPM."));

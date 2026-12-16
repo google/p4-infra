@@ -41,6 +41,7 @@ namespace {
 using gutil::EqualsProto;
 using gutil::StatusIs;
 using testing::Eq;
+using testing::HasSubstr;
 using testing::SizeIs;
 
 // A random collection of valid PD table entries for the test p4info.
@@ -939,6 +940,34 @@ TEST(CrossP4InfoCounterTranslationTest,
   TableEntry actual_pd;
   ASSERT_OK(IrEntityToPdTableEntry(counterless_p4info, ir_entity, &actual_pd));
   EXPECT_THAT(actual_pd, EqualsProto(expected_pd));
+}
+
+TEST(LpmNegativePrefixLenTest, RejectsNegativePrefixLenInPiAndIr) {
+  const IrP4Info& ir_p4info = GetTestIrP4Info();
+  ASSERT_OK_AND_ASSIGN(
+      TableEntry pd_entry, gutil::ParseTextProto<TableEntry>(R"pb(
+        wcmp_table_entry {
+          match { ipv4 { value: "0.0.0.0" prefix_length: 1 } }
+          wcmp_actions {
+            action { do_thing_1 { arg2: "0x01234567" arg1: "0x01234568" } }
+            weight: 1
+          }
+        }
+      )pb"));
+  ASSERT_OK_AND_ASSIGN(p4::v1::TableEntry pi_entry,
+                       PartialPdTableEntryToPiTableEntry(ir_p4info, pd_entry));
+  ASSERT_OK_AND_ASSIGN(IrTableEntry ir_entry,
+                       PiTableEntryToIr(ir_p4info, pi_entry));
+
+  pi_entry.mutable_match(0)->mutable_lpm()->set_prefix_len(-1);
+  EXPECT_THAT(PiTableEntryToIr(ir_p4info, pi_entry),
+              StatusIs(absl::StatusCode::kInvalidArgument,
+                       HasSubstr("cannot be negative")));
+
+  ir_entry.mutable_matches(0)->mutable_lpm()->set_prefix_length(-1);
+  EXPECT_THAT(IrTableEntryToPi(ir_p4info, ir_entry),
+              StatusIs(absl::StatusCode::kInvalidArgument,
+                       HasSubstr("cannot be negative")));
 }
 
 }  // namespace
