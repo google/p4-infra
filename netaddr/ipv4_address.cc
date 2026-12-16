@@ -21,6 +21,8 @@
 #include <string>
 
 #include "absl/status/statusor.h"
+#include "absl/strings/escaping.h"
+#include "absl/strings/match.h"
 #include "absl/strings/str_format.h"
 #include "absl/strings/string_view.h"
 #include "gutil/status.h"
@@ -29,11 +31,12 @@ namespace netaddr {
 
 absl::StatusOr<Ipv4Address> Ipv4Address::OfString(absl::string_view address) {
   std::string bytes(32 / 8, '\x0');
-  if (inet_pton(AF_INET, std::string(address).c_str(), bytes.data()) == 1) {
+  if (!absl::StrContains(address, '\0') &&
+      inet_pton(AF_INET, std::string(address).c_str(), bytes.data()) == 1) {
     return Ipv4Address::OfByteString(bytes);
   }
   return gutil::InvalidArgumentErrorBuilder()
-         << "Invalid IPv4 address: '" << address << "'";
+         << "Invalid IPv4 address: '" << absl::CEscape(address) << "'";
 }
 
 std::string Ipv4Address::ToString() const {
