@@ -452,6 +452,10 @@ absl::StatusOr<std::string> Intersection(const std::string& left,
 }
 
 absl::StatusOr<std::string> PrefixLenToMask(int prefix_len, int bitwidth) {
+  if (prefix_len < 0) {
+    return gutil::InvalidArgumentErrorBuilder()
+           << "Prefix length " << prefix_len << " cannot be negative.";
+  }
   if (prefix_len > bitwidth) {
     return gutil::InvalidArgumentErrorBuilder()
            << "Prefix length " << prefix_len

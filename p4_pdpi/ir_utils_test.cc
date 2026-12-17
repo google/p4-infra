@@ -41,6 +41,7 @@ using ::google::protobuf::util::MessageDifferencer;
 using ::gutil::EqualsProto;
 using ::gutil::IsOkAndHolds;
 using ::gutil::StatusIs;
+using ::testing::HasSubstr;
 
 TEST(StringToIrValueTest, Okay) {
   std::vector<std::tuple<std::string, Format, std::string>> testcases = {
@@ -409,6 +410,15 @@ TEST(PrefixLenToMaskTest, PrefixLenTooLong) {
   const auto status_or_result = PrefixLenToMask(33, 32);
   EXPECT_EQ(status_or_result.status().code(),
             absl::StatusCode::kInvalidArgument);
+}
+
+TEST(PrefixLenToMaskTest, NegativePrefixLenRejected) {
+  EXPECT_THAT(PrefixLenToMask(-1, 32),
+              StatusIs(absl::StatusCode::kInvalidArgument,
+                       HasSubstr("cannot be negative")));
+  EXPECT_THAT(PrefixLenToMask(-2147483647 - 1, 32),
+              StatusIs(absl::StatusCode::kInvalidArgument,
+                       HasSubstr("cannot be negative")));
 }
 
 TEST(PrefixLenToMaskTest, Ipv4Test) {
