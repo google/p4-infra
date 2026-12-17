@@ -20,6 +20,7 @@
 
 #include "absl/numeric/int128.h"
 #include "absl/strings/ascii.h"
+#include "absl/strings/match.h"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 #include "gutil/status.h"
@@ -33,6 +34,7 @@ using ::gutil::IsOk;
 using ::gutil::IsOkAndHolds;
 using ::string_encodings::SafeChar;
 using ::testing::Eq;
+using ::testing::HasSubstr;
 using ::testing::Not;
 using ::testing::Property;
 
@@ -224,6 +226,20 @@ TEST(Ipv6AddressTest, Upper64BitMask) {
 
 TEST(Ipv6AddressTest, Upper64BitMaskIsConsistent) {
   EXPECT_TRUE(Ipv6Address::Upper64BitMask().IsUpper64BitAddress());
+}
+
+TEST(Ipv6AddressTest, OfStringRejectsEmbeddedNul) {
+  auto status_embedded = Ipv6Address::OfString(std::string("::1\0garbage", 11));
+  EXPECT_THAT(status_embedded, Not(IsOk()));
+  EXPECT_THAT(status_embedded.status().message(), HasSubstr("::1\\000garbage"));
+  EXPECT_FALSE(absl::StrContains(status_embedded.status().message(), '\0'));
+
+  auto status_trailing =
+      Ipv6Address::OfString(std::string("2001:db8::1\0", 12));
+  EXPECT_THAT(status_trailing, Not(IsOk()));
+  EXPECT_THAT(status_trailing.status().message(),
+              HasSubstr("2001:db8::1\\000"));
+  EXPECT_FALSE(absl::StrContains(status_trailing.status().message(), '\0'));
 }
 
 }  // namespace

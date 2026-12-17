@@ -25,6 +25,8 @@
 #include "absl/log/log.h"
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
+#include "absl/strings/escaping.h"
+#include "absl/strings/match.h"
 #include "absl/strings/string_view.h"
 #include "gutil/status.h"
 #include "netaddr/network_address.h"
@@ -33,14 +35,15 @@ namespace netaddr {
 
 absl::StatusOr<Ipv6Address> Ipv6Address::OfString(absl::string_view address) {
   std::string bytes = std::string(128 / 8, '\x0');
-  if (inet_pton(AF_INET6, std::string(address).c_str(), bytes.data()) == 1) {
+  if (!absl::StrContains(address, '\0') &&
+      inet_pton(AF_INET6, std::string(address).c_str(), bytes.data()) == 1) {
     auto ip = Ipv6Address::OfByteString(bytes);
     if (ip.ok()) return ip;
     LOG(DFATAL) << "failed to parse IPv6 byte string produced by inet_pton: "
                 << ip.status();
   }
   return gutil::InvalidArgumentErrorBuilder()
-         << "invalid IPv6 address: '" << address << "'";
+         << "invalid IPv6 address: '" << absl::CEscape(address) << "'";
 }
 
 std::string Ipv6Address::ToString() const {

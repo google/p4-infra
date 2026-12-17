@@ -20,6 +20,7 @@
 
 #include "absl/container/flat_hash_map.h"
 #include "absl/strings/escaping.h"
+#include "absl/strings/match.h"
 #include "absl/strings/string_view.h"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
@@ -41,6 +42,7 @@ using ::gutil::IsOk;
 using ::gutil::IsOkAndHolds;
 using ::string_encodings::SafeString;
 using ::testing::Eq;
+using ::testing::HasSubstr;
 using ::testing::Not;
 
 constexpr std::pair<Ipv4Address, absl::string_view> kIpsAndIpStrings[]{
@@ -215,6 +217,21 @@ TEST(Ipv4AddressTest, ToLpmPrefixLength_InvalidMasks) {
     EXPECT_THAT(bad_mask.ToLpmPrefixLength(), Not(IsOk()))
         << "for bad_mask = " << bad_mask;
   }
+}
+
+TEST(Ipv4AddressTest, OfStringRejectsEmbeddedNul) {
+  auto status_embedded =
+      Ipv4Address::OfString(absl::string_view("192.168.2.1\0garbage", 19));
+  EXPECT_THAT(status_embedded, Not(IsOk()));
+  EXPECT_THAT(status_embedded.status().message(),
+              HasSubstr("192.168.2.1\\000garbage"));
+  EXPECT_FALSE(absl::StrContains(status_embedded.status().message(), '\0'));
+
+  auto status_trailing =
+      Ipv4Address::OfString(absl::string_view("10.0.0.1\0", 9));
+  EXPECT_THAT(status_trailing, Not(IsOk()));
+  EXPECT_THAT(status_trailing.status().message(), HasSubstr("10.0.0.1\\000"));
+  EXPECT_FALSE(absl::StrContains(status_trailing.status().message(), '\0'));
 }
 
 }  // namespace
