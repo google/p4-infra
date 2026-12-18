@@ -21,6 +21,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "absl/log/log.h"
@@ -259,6 +260,99 @@ absl::StatusOr<NextHeader> GetNextHeader(const Header& header) {
       return Header::HEADER_NOT_SET;
   }
   return Header::HEADER_NOT_SET;
+}
+
+int MinHeaderBitwidth(Header::HeaderCase header_case) {
+  switch (header_case) {
+    case Header::kEthernetHeader:
+      return kEthernetHeaderBitwidth;
+    case Header::kIpv4Header:
+      return kStandardIpv4HeaderBitwidth;
+    case Header::kIpv6Header:
+      return kIpv6HeaderBitwidth;
+    case Header::kHopByHopOptionsHeader:
+      return kMinHopByHopOptionsHeaderBitwidth;
+    case Header::kUdpHeader:
+      return kUdpHeaderBitwidth;
+    case Header::kTcpHeader:
+      return kStandardTcpHeaderBitwidth;
+    case Header::kArpHeader:
+      return kArpHeaderBitwidth;
+    case Header::kIcmpHeader:
+      return kIcmpHeaderBitwidth;
+    case Header::kVlanHeader:
+      return kVlanHeaderBitwidth;
+    case Header::kCsigHeader:
+      return kCsigHeaderBitwidth;
+    case Header::kCsigWideHeader:
+      return kCsigWideHeaderBitwidth;
+    case Header::kGreHeader:
+      return kRfc2784GreHeaderWithoutOptionalsBitwidth;
+    case Header::kSaiP4Bmv2PacketInHeader:
+      return kSaiP4BMv2PacketInHeaderBitwidth;
+    case Header::kIpfixHeader:
+      return kIpfixHeaderBitwidth;
+    case Header::kPsampHeader:
+      return kPsampHeaderBitwidth;
+    case Header::kPtpHeader:
+      return kPtpHeaderBitwidth;
+    case Header::kPspHeader:
+      return kPspHeaderBitwidth;
+    case Header::kIbBthHeader:
+      return kIbBthHeaderBitwidth;
+    case Header::kFalconBhHeader:
+      return kFalconBhHeaderBitwidth;
+    case Header::HEADER_NOT_SET:
+      return 0;
+  }
+  return 0;
+}
+
+absl::StatusOr<int> HeaderSizeInBits(const Header& header) {
+  if (header.header_case() == Header::HEADER_NOT_SET) {
+    return gutil::InvalidArgumentErrorBuilder()
+           << "Found invalid HEADER_NOT_SET in header.";
+  }
+  int size = MinHeaderBitwidth(header.header_case());
+  switch (header.header_case()) {
+    case Header::kIpv4Header: {
+      if (const auto& options = header.ipv4_header().uninterpreted_options();
+          !options.empty()) {
+        ASSIGN_OR_RETURN(
+            auto bytes, string_encodings::HexStringToByteString(options),
+            _.SetPrepend()
+                << "failed to parse uninterpreted_options in Ipv4Header: ");
+        size += 8 * bytes.size();
+      }
+      break;
+    }
+    case Header::kTcpHeader: {
+      if (const auto& options = header.tcp_header().uninterpreted_options();
+          !options.empty()) {
+        ASSIGN_OR_RETURN(
+            auto bytes, string_encodings::HexStringToByteString(options),
+            _.SetPrepend()
+                << "failed to parse uninterpreted_options in TcpHeader: ");
+        size += 8 * bytes.size();
+      }
+      break;
+    }
+    case Header::kGreHeader: {
+      if (header.gre_header().checksum_present() == "0x1") {
+        size += kGreChecksumBitwidth + kGreReserved1Bitwidth;
+      }
+      break;
+    }
+    case Header::kPspHeader: {
+      if (header.psp_header().virtualization_cookie_present() == "0x1") {
+        size += kPspOptionalVirtualizationCookieBitwidth;
+      }
+      break;
+    }
+    default:
+      break;
+  }
+  return size;
 }
 
 // ---- Parsing ----------------------------------------------------------------
@@ -3241,92 +3335,8 @@ absl::StatusOr<int> PacketSizeInBits(const Packet& packet,
 
   for (auto* header :
        absl::MakeSpan(packet.headers()).subspan(start_header_index)) {
-    switch (header->header_case()) {
-      case Header::kEthernetHeader:
-        size += kEthernetHeaderBitwidth;
-        break;
-      case Header::kIpv4Header: {
-        size += kStandardIpv4HeaderBitwidth;
-        if (const auto& options = header->ipv4_header().uninterpreted_options();
-            !options.empty()) {
-          ASSIGN_OR_RETURN(
-              auto bytes, string_encodings::HexStringToByteString(options),
-              _.SetPrepend()
-                  << "failed to parse uninterpreted_options in Ipv4Header: ");
-          size += 8 * bytes.size();
-        }
-        break;
-      }
-      case Header::kIpv6Header:
-        size += kIpv6HeaderBitwidth;
-        break;
-      case Header::kHopByHopOptionsHeader:
-        size += kMinHopByHopOptionsHeaderBitwidth;
-        break;
-      case Header::kUdpHeader:
-        size += kUdpHeaderBitwidth;
-        break;
-      case Header::kTcpHeader: {
-        size += kStandardTcpHeaderBitwidth;
-        if (const auto& options = header->tcp_header().uninterpreted_options();
-            !options.empty()) {
-          ASSIGN_OR_RETURN(
-              auto bytes, string_encodings::HexStringToByteString(options),
-              _.SetPrepend()
-                  << "failed to parse uninterpreted_options in TcpHeader: ");
-          size += 8 * bytes.size();
-        }
-        break;
-      }
-      case Header::kArpHeader:
-        size += kArpHeaderBitwidth;
-        break;
-      case Header::kIcmpHeader:
-        size += kIcmpHeaderBitwidth;
-        break;
-      case Header::kVlanHeader:
-        size += kVlanHeaderBitwidth;
-        break;
-      case Header::kGreHeader:
-        size += kRfc2784GreHeaderWithoutOptionalsBitwidth;
-        if (header->gre_header().checksum_present() == "0x1") {
-          size += kGreChecksumBitwidth + kGreReserved1Bitwidth;
-        }
-        break;
-      case Header::kSaiP4Bmv2PacketInHeader:
-        size += kSaiP4BMv2PacketInHeaderBitwidth;
-        break;
-      case Header::kIpfixHeader:
-        size += kIpfixHeaderBitwidth;
-        break;
-      case Header::kPsampHeader:
-        size += kPsampHeaderBitwidth;
-        break;
-      case Header::kPtpHeader:
-        size += kPtpHeaderBitwidth;
-        break;
-      case Header::kPspHeader:
-        size += kPspHeaderBitwidth;
-        if (header->psp_header().virtualization_cookie_present() == "0x1") {
-          size += kPspOptionalVirtualizationCookieBitwidth;
-        }
-        break;
-      case Header::kIbBthHeader:
-        size += kIbBthHeaderBitwidth;
-        break;
-      case Header::kFalconBhHeader:
-        size += kFalconBhHeaderBitwidth;
-        break;
-      case Header::kCsigHeader:
-        size += kCsigHeaderBitwidth;
-        break;
-      case Header::kCsigWideHeader:
-        size += kCsigWideHeaderBitwidth;
-        break;
-      case Header::HEADER_NOT_SET:
-        return gutil::InvalidArgumentErrorBuilder()
-               << "Found invalid HEADER_NOT_SET in header.";
-    }
+    ASSIGN_OR_RETURN(int header_size, HeaderSizeInBits(*header));
+    size += header_size;
   }
   size += 8 * packet.payload().size();
   return size;
